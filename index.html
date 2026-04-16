@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Climate Change - ODS 13</title>
+    <!-- Leaflet para mapas geográficos -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --primary-green: #2e7d32;
+            --accent-blue: #0277bd;
+            --bg-dark: #121212;
+            --surface: #1e1e1e;
+            --text-main: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow: auto;
+        }
+
+        /* --- Barra Superior (Sistema Operativo) --- */
+        header {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-green);
+        }
+
+        .os-logo {
+            font-weight: bold;
+            color: var(--primary-green);
+            letter-spacing: 1px;
+        }
+
+        /* --- Escritorio (Contenedor Principal) --- */
+        main {
+            flex-grow: 1;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            grid-auto-rows: min-content;
+            gap: 25px;
+            background: radial-gradient(circle, #263238 0%, #000000 100%);
+        }
+
+        /* --- Iconos de Aplicación --- */
+        .app-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .app-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.05);
+        }
+
+        .icon-wrapper {
+            width: 64px;
+            height: 64px;
+            background-color: var(--surface);
+            border: 2px solid var(--primary-green);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .app-label {
+            font-size: 0.8rem;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        /* --- Barra de Tareas (Dock) --- */
+        footer {
+            background: rgba(30, 30, 30, 0.95);
+            padding: 12px;
+            text-align: center;
+            border-top: 1px solid #333;
+        }
+
+        .status-info {
+            font-size: 0.85rem;
+            color: var(--primary-green);
+        }
+
+        /* --- Estilo de Notificaciones Simuladas --- */
+        .alert-badge {
+            background: #d32f2f;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+        }
+
+        /* --- Botones en Header --- */
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-header {
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .btn-header:hover {
+            background: #1b5e20;
+        }
+
+        .btn-logout {
+            background: #c62828;
+        }
+
+        .btn-logout:hover {
+            background: #b71c1c;
+        }
+
+        /* --- Estilos de Modal --- */
+        .auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 18, 18, 0.4), rgba(18, 18, 18, 0.95)), url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .auth-container.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .auth-form {
+            background: var(--surface);
+            padding: 40px;
+            border-radius: 15px;
+            border: 2px solid var(--primary-green);
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+        }
+
+        .auth-form h2 {
+            color: var(--primary-green);
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #2a2a2a;
+            color: var(--text-main);
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-green);
+        }
+
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .btn-submit {
+            flex: 1;
+            padding: 12px;
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-submit:hover {
+            background: #1b5e20;
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: #555;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-cancel:hover {
+            background: #666;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #aaa;
+        }
+
+        .form-footer a {
+            color: var(--primary-green);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .form-footer a:hover {
+            color: var(--accent-blue);
+        }
+
+        .error-message {
+            background: #d32f2f;
+            color: white;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* --- Principales ocultos hasta login --- */
+        body.auth-mode header,
+        body.auth-mode main,
+        body.auth-mode footer {
+            display: none;
+        }
+
+        body.app-mode .auth-container {
+            display: none;
+        }
+
+        /* --- Modal de Pronóstico Meteorológico --- */
+        .weather-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+            padding: 20px;
+        }
+
+        .weather-modal.hidden {
+            display: none;
+        }
+
+        .weather-card {
+            background: var(--surface);
+            width: min(1100px, 100%);
+            border: 2px solid var(--primary-green);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+            color: var(--text-main);
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .weather-card header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 16px;
+        }
+
+        .weather-card h2 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--primary-green);
+        }
+
+        .weather-card p {
+            margin: 4px 0 0;
+            color: #bbb;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .weather-map-section {
+            margin-top: 24px;
+            display: grid;
+            gap: 14px;
+        }
+
+        .map-search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .map-search-bar input {
+            flex-grow: 1;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #2a2a2a;
+            color: var(--text-main);
+            font-size: 1rem;
+        }
+
+        .map-search-bar input:focus {
+            outline: none;
+            border-color: var(--primary-green);
+        }
+
+        .map-search-bar button {
+            padding: 10px 20px;
+            background: var(--primary-green);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .map-search-bar button:hover {
+            background: #1b5e20;
+        }
+
+        .weather-map {
+            position: relative;
+            width: 100%;
+            min-height: 320px;
+            background: #0f1b2a;
+            border: 1px solid #cfd8dc;
+            border-radius: 18px;
+            overflow: auto;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+            cursor: grab;
+        }
+
+        .weather-map:active {
+            cursor: grabbing;
+        }
+
+        .weather-map-canvas {
+            position: relative;
+            width: 1800px;
+            height: 1100px;
+            background: linear-gradient(180deg, #a2c2d9 0%, #cadbe8 100%);
+            background-image:
+                linear-gradient(0deg, rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+                linear-gradient(180deg, rgba(18, 77, 121, 0.08), rgba(255, 255, 255, 0) 40%),
+                radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 15%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 60%);
+            background-size: 60px 60px, 60px 60px, auto, auto, auto;
+            border-radius: 0;
+            overflow: visible;
+        }
+
+        .weather-map-canvas::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.12), transparent 18%),
+                radial-gradient(circle at 30% 70%, rgba(255, 255, 255, 0.08), transparent 20%);
+            pointer-events: none;
+        }
+
+        .map-pin {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: #1976d2;
+            color: white;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+        }
+
+        .map-pin::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+        }
+
+        .map-pin:hover,
+        .map-pin.active {
+            transform: scale(1.2);
+            box-shadow: 0 0 18px rgba(25, 118, 210, 0.6);
+        }
+
+        .map-pin {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: #1976d2;
+            color: white;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+        }
+
+        .map-pin::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #fff;
+            border-radius: 50%;
+        }
+
+        .map-pin:hover,
+        .map-pin.active {
+            transform: scale(1.2);
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+        }
+
+        .map-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .map-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .map-detail {
+            font-size: 0.95rem;
+            color: #cfd8dc;
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .map-legend {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            color: #ccc;
+            font-size: 0.88rem;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .alert-clear {
+            background: #69f0ae;
+        }
+
+        .alert-cloudy {
+            background: #90caf9;
+        }
+
+        .alert-rainy {
+            background: #4fc3f7;
+        }
+
+        .alert-storm {
+            background: #f06292;
+        }
+
+        .weather-day {
+            background: #222;
+            border: 1px solid #333;
+            border-radius: 14px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s, background 0.2s;
+            min-height: 110px;
+        }
+
+        .weather-day:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-blue);
+            background: rgba(2, 119, 189, 0.1);
+        }
+
+        .weather-day.rainy {
+            border-color: #4fc3f7;
+            background: rgba(79, 195, 247, 0.12);
+        }
+
+        .weather-day.storm {
+            border-color: #f06292;
+            background: rgba(240, 98, 146, 0.12);
+        }
+
+        .weather-day h3 {
+            margin: 0 0 8px;
+            font-size: 1rem;
+            color: var(--text-main);
+        }
+
+        .weather-day .weather-icon {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .weather-day .weather-type {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .weather-day .weather-detail {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .weather-footer {
+            margin-top: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .weather-exit {
+            margin-top: 18px;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid #444;
+            border-radius: 12px;
+            color: #e0e0e0;
+        }
+
+        .weather-exit strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--primary-green);
+        }
+
+        .weather-footer .tip {
+            color: #b3e5fc;
+        }
+
+        .btn-close-weather {
+            padding: 12px 24px;
+            border-radius: 999px;
+            border: 1px solid var(--primary-green);
+            background: transparent;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .btn-close-weather:hover {
+            background: var(--primary-green);
+            color: #000;
+        }
+
+        /* --- Estilos para Reportes Ciudadanos --- */
+        .report-form-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .report-form-section h3 {
+            margin-top: 0;
+            color: var(--primary-green);
+        }
+
+        .report-form-section input,
+        .report-form-section textarea {
+            width: 100%;
+            margin-bottom: 12px;
+            padding: 12px;
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        .reports-feed {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding-right: 10px;
+        }
+
+        .report-item {
+            background: #1a1a1a;
+            border-left: 4px solid var(--accent-blue);
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .report-item .meta {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .report-item .author {
+            font-weight: bold;
+            color: #e0e0e0;
+        }
+
+        .report-item .comment {
+            color: #ccc;
+            line-height: 1.4;
+        }
+
+        /* --- Estilos para Gestión de Riesgos --- */
+        .risk-live-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #4caf50;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .live-indicator {
+            width: 12px;
+            height: 12px;
+            background-color: #ff3d00;
+            border-radius: 50%;
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(255, 61, 0, 0.7);
+            }
+
+            70% {
+                transform: scale(1.1);
+                opacity: 0.8;
+                box-shadow: 0 0 0 10px rgba(255, 61, 0, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                box-shadow: 0 0 0 0 rgba(255, 61, 0, 0);
+            }
+        }
+
+        .risk-item {
+            background: #2b0000;
+            border-left: 5px solid #ff3d00;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            animation: slideInRisk 0.4s ease-out forwards;
+        }
+
+        .risk-item .risk-title {
+            color: #ff5252;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        @keyframes slideInRisk {
+            from {
+                transform: translateX(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* --- Estilos para Biodiversidad --- */
+        .bio-intro {
+            font-size: 1.05rem;
+            color: #dcedc8;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            background: rgba(139, 195, 74, 0.1);
+            padding: 15px;
+            border-left: 4px solid #8bc34a;
+            border-radius: 4px;
+        }
+
+        .bio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .bio-item {
+            background: #1b281b;
+            border: 1px solid #4caf50;
+            border-radius: 10px;
+            padding: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .bio-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.2);
+            background: #233523;
+        }
+
+        .bio-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .bio-item h3 {
+            color: #8bc34a;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .bio-item p {
+            color: #ccc;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        /* --- Estilos para Soporte --- */
+        .support-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .support-item {
+            background: #2a2a2a;
+            border-left: 4px solid var(--primary-green);
+            padding: 15px;
+            border-radius: 6px;
+            transition: transform 0.2s;
+        }
+
+        .support-item:hover {
+            transform: translateY(-3px);
+            background: #333;
+        }
+
+        .support-item h3 {
+            margin: 0 0 10px 0;
+            color: #fff;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .support-item p {
+            margin: 6px 0;
+            color: #ccc;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .support-item a {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .support-item a:hover {
+            text-decoration: underline;
+        }
+
+        /* --- Rediseño a Cuadrantes --- */
+        .quadrant-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 15px;
+            width: 90%;
+            max-width: 1200px;
+            height: 70vh;
+            margin: 0 auto;
+            position: relative;
+            /* Para que el elemento central flote sobre la grilla */
+            padding-bottom: 30px;
+        }
+
+        .quadrant {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s, box-shadow 0.3s;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .quadrant:hover {
+            transform: scale(1.02);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+            z-index: 2;
+            /* Para que sobresalga al hacer hover */
+        }
+
+        .quadrant .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.3) 100%);
+            transition: background 0.3s;
+        }
+
+        .quadrant:hover .overlay {
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.1) 100%);
+        }
+
+        .quadrant .content {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            color: #fff;
+            pointer-events: none;
+            /* Que los clics pasen al contenedor hijo */
+        }
+
+        .quadrant .icon {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+
+        .quadrant h2 {
+            margin: 0 0 5px 0;
+            font-size: 1.5rem;
+            color: var(--primary-green);
+            text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .quadrant p {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #ddd;
+            text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Botón Soporte Flotante Central */
+        .center-support {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            background: #2a2a2a;
+            border: 4px solid var(--primary-green);
+            border-radius: 50%;
+            /* Círculo perfecto */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            transition: transform 0.3s, background 0.3s, box-shadow 0.3s;
+        }
+
+        .center-support .icon {
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+        }
+
+        .center-support span {
+            color: #fff;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-align: center;
+            line-height: 1.1;
+        }
+
+        .center-support:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: #333;
+            box-shadow: 0 0 40px rgba(76, 175, 80, 0.4);
+        }
+    </style>
+</head>
+
+<body class="auth-mode">
+
+    <!-- Contenedor de Autenticación (Login y Registro) -->
+    <div class="auth-container" id="authContainer">
+        <!-- Formulario de Login -->
+        <div class="auth-form" id="loginForm" style="display: block;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="ods13_logo.png" alt="ODS 13 Logo"
+                    style="height: 60px; border-radius: 8px; box-shadow: 0 0 15px rgba(0,200,83,0.4);">
+            </div>
+            <h2>Iniciar Sesión</h2>
+            <div class="error-message" id="loginError"></div>
+            <div class="form-group">
+                <label for="loginEmail">Correo Electrónico:</label>
+                <input type="email" id="loginEmail" placeholder="tu@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Contraseña:</label>
+                <input type="password" id="loginPassword" placeholder="••••••••" required>
+            </div>
+            <div class="form-buttons">
+                <button class="btn-submit" onclick="handleLogin()">Entrar</button>
+                <button class="btn-cancel" onclick="cancelLogin()">Cancelar</button>
+            </div>
+            <div class="form-footer">
+                ¿No tienes cuenta? <a onclick="showRegister()">Regístrate aquí</a>
+            </div>
+        </div>
+
+        <!-- Formulario de Registro -->
+        <div class="auth-form" id="registerForm" style="display: none;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="ods13_logo.png" alt="ODS 13 Logo"
+                    style="height: 60px; border-radius: 8px; box-shadow: 0 0 15px rgba(0,200,83,0.4);">
+            </div>
+            <h2>Crear Cuenta</h2>
+            <div class="error-message" id="registerError"></div>
+            <div class="form-group">
+                <label for="registerName">Nombre Completo:</label>
+                <input type="text" id="registerName" placeholder="Tu nombre" required>
+            </div>
+            <div class="form-group">
+                <label for="registerEmail">Correo Electrónico:</label>
+                <input type="email" id="registerEmail" placeholder="tu@email.com" required>
+            </div>
+            <div class="form-group">
+                <label for="registerPassword">Contraseña:</label>
+                <input type="password" id="registerPassword" placeholder="••••••••" required>
+            </div>
+            <div class="form-group">
+                <label for="registerPasswordConfirm">Confirmar Contraseña:</label>
+                <input type="password" id="registerPasswordConfirm" placeholder="••••••••" required>
+            </div>
+            <div class="form-buttons">
+                <button class="btn-submit" onclick="handleRegister()">Registrarse</button>
+                <button class="btn-cancel" onclick="showLogin()">Cancelar</button>
+            </div>
+            <div class="form-footer">
+                ¿Ya tienes cuenta? <a onclick="showLogin()">Inicia sesión aquí</a>
+            </div>
+        </div>
+    </div>
+
+    <header>
+        <div class="os-logo" style="display: flex; align-items: center; gap: 12px;">
+            <img src="ods13_logo.png" alt="Logo ODS 13"
+                style="height: 40px; border-radius: 6px; box-shadow: 0 0 10px rgba(0,200,83,0.5);">
+            CLIMATE CHANGE OS
+        </div>
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div class="user-status" id="userStatus">Conectado: Comunidad Vulnerable</div>
+            <div class="header-buttons">
+                <button class="btn-header btn-logout" onclick="handleLogout()">Cerrar Sesión</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="quadrant-layout">
+        <div class="quadrant" onclick="showWeather()"
+            style="background-image: url('https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&w=800&q=80');">
+            <div class="overlay"></div>
+            <div class="content">
+                <div class="icon">🌦️</div>
+                <h2>Clima & Alertas</h2>
+                <p>Monitoreo climático y pronóstico mensual del territorio.</p>
+            </div>
+        </div>
+
+        <div class="quadrant" onclick="showRisks()"
+            style="background-image: url('https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=800&q=80');">
+            <div class="overlay"></div>
+            <div class="content" style="position: relative;">
+                <span class="alert-badge" style="position: absolute; top: -35px; left: 45px;">!</span>
+                <div class="icon">🚨</div>
+                <h2>Gestión de Riesgos</h2>
+                <p>Alertas tempranas de anomalías y desastres (ODS 13).</p>
+            </div>
+        </div>
+
+        <div class="quadrant" onclick="showReports()"
+            style="background-image: url('https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80');">
+            <div class="overlay"></div>
+            <div class="content">
+                <div class="icon">📊</div>
+                <h2>Reportar Datos</h2>
+                <p>Participación comunitaria y ciencia ciudadana local.</p>
+            </div>
+        </div>
+
+        <div class="quadrant" onclick="showBio()"
+            style="background-image: url('https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&w=800&q=80');">
+            <div class="overlay"></div>
+            <div class="content">
+                <div class="icon">🌳</div>
+                <h2>Biodiversidad</h2>
+                <p>Inventario y salud de nuestros ecosistemas hídricos.</p>
+            </div>
+        </div>
+
+        <!-- Botón Central Superpuesto de Soporte -->
+        <div class="center-support" onclick="showSupport()">
+            <div class="icon">📞</div>
+            <span>Soporte<br>Directo</span>
+        </div>
+    </main>
+
+    <!-- Modal de Soporte Directo -->
+    <div class="weather-modal hidden" id="supportModal">
+        <div class="weather-card" style="max-width: 900px; padding: 30px;">
+            <header>
+                <div>
+                    <h2>📞 Directorio de Entidades - Acción por el Clima</h2>
+                    <p>Contacta de manera directa a las entidades oficiales encargadas de la gestión del riesgo
+                        climático y medioambiental (ODS 13).</p>
+                </div>
+                <button class="btn-close-weather" onclick="closeSupport()">Salir</button>
+            </header>
+
+            <div class="support-grid">
+                <div class="support-item" style="border-left-color: #f44336;">
+                    <h3>🚨 Unidad Nacional para la Gestión del Riesgo (UNGRD)</h3>
+                    <p>Atención inmediata de emergencias climáticas, avalanchas e inundaciones.</p>
+                    <p>📞 Teléfono: <a href="tel:018000113200">01 8000 113200</a> / <a href="tel:+576013822810">(601)
+                            382 28 10</a></p>
+                    <p>✉️ Correo: <a
+                            href="mailto:contactenos@gestiondelriesgo.gov.co">contactenos@gestiondelriesgo.gov.co</a>
+                    </p>
+                </div>
+
+                <div class="support-item" style="border-left-color: #2196f3;">
+                    <h3>☁️ Instituto de Hidrología y Estudios Ambientales (IDEAM)</h3>
+                    <p>Reportes de pronósticos, alertas tempranas hidrometeorológicas y modelación local.</p>
+                    <p>📞 Teléfono: <a href="tel:+576013204900">(601) 320 4900</a> ext. 1040</p>
+                    <p>✉️ Correo: <a href="mailto:atencionalciudadano@ideam.gov.co">atencionalciudadano@ideam.gov.co</a>
+                    </p>
+                </div>
+
+                <div class="support-item" style="border-left-color: #4caf50;">
+                    <h3>🌳 Ministerio de Ambiente y Desarrollo Sostenible</h3>
+                    <p>Denuncias de deforestación, pérdida de ecosistemas y programas de mitigación.</p>
+                    <p>📞 Teléfono: <a href="tel:018000919301">01 8000 919301</a> / <a href="tel:+576013323400">(601)
+                            332 3400</a></p>
+                    <p>✉️ Correo: <a
+                            href="mailto:servicioalciudadano@minambiente.gov.co">servicioalciudadano@minambiente.gov.co</a>
+                    </p>
+                </div>
+
+                <div class="support-item" style="border-left-color: #ff9800;">
+                    <h3>🛡️ Defensa Civil Colombiana</h3>
+                    <p>Prevención inminente, evacuaciones, y operaciones de rescate ante desastres.</p>
+                    <p>📞 Línea de Emergencia: <a href="tel:144">144</a> (Nacional gratuito)</p>
+                    <p>📞 Teléfono Fijo: <a href="tel:+576013206411">(601) 320 6411</a></p>
+                </div>
+
+                <div class="support-item" style="border-left-color: #eb144c;">
+                    <h3>🚑 Cruz Roja Colombiana</h3>
+                    <p>Atención médica en terreno, albergues y apoyo humanitario en crisis climática.</p>
+                    <p>📞 Línea de Emergencia: <a href="tel:132">132</a></p>
+                    <p>✉️ Correo: <a href="mailto:info@cruzrojacolombiana.org">info@cruzrojacolombiana.org</a></p>
+                </div>
+
+                <div class="support-item" style="border-left-color: #9c27b0;">
+                    <h3>🔥 Cuerpo Nacional de Bomberos</h3>
+                    <p>Control de incendios forestales producto del intenso fenómeno del Niño.</p>
+                    <p>📞 Línea de Emergencia: <a href="tel:119">119</a></p>
+                    <p>✉️ Correo: <a href="mailto:bomberos@colombia.gov.co">bomberos@colombia.gov.co</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Biodiversidad -->
+    <div class="weather-modal hidden" id="bioModal">
+        <div class="weather-card">
+            <header>
+                <div>
+                    <h2>🌳 Biodiversidad y el Ciclo del Agua</h2>
+                    <p>Comprende cómo la lluvia, la humedad y el clima sostienen la riqueza natural de nuestro país.</p>
+                </div>
+                <button class="btn-close-weather" onclick="closeBio()">Salir</button>
+            </header>
+
+            <div class="bio-intro">
+                <strong>¿Por qué la lluvia es la sangre de nuestra biodiversidad?</strong><br>
+                En Colombia (el segundo país más biodiverso del mundo), cada ecosistema depende del agua. La lluvia
+                regula la temperatura, mantiene vivos a los anfibios, transporta semillas y permite la existencia de
+                bosques inmensos que capturan carbono. Sin periodos de lluvia constantes o, por el contrario, durante
+                grandes anomalías por el cambio climático (ODS 13), ecosistemas enteros pueden colapsar. A continuación,
+                mira la conexión directa:
+            </div>
+
+            <div class="bio-grid">
+                <div class="bio-item">
+                    <div class="bio-icon">⛰️</div>
+                    <h3>Páramos: Fábricas de Agua</h3>
+                    <p>Los páramos atrapan la lluvia y la neblina a través de los frailejones. Sin lluvia constante y
+                        neblina permanente, desaparecería el agua para las ciudades andinas colombianas y se perdería en
+                        el proceso flora endémica que solo subsiste en humedad perpetua.</p>
+                </div>
+                <div class="bio-item">
+                    <div class="bio-icon">🐸</div>
+                    <h3>Anfibios del Chocó Biogeográfico</h3>
+                    <p>En una de las selvas más lluviosas del planeta, ranas venenosas únicas en el mundo requieren
+                        charcos de lluvia en el piso forestal y muchísima humedad para poder reproducirse, pues respiran
+                        parcialmente por su finísima piel humedecida.</p>
+                </div>
+                <div class="bio-item">
+                    <div class="bio-icon">🌴</div>
+                    <h3>Selva Amazónica: Ríos Voladores</h3>
+                    <p>Este ecosistema necesita que le llueva, ¡pero también la crea! Los árboles sudan al cielo
+                        formando inmensas nubes voladoras que luego dejan caer lluvias en montañas continentales
+                        enteras. Sufrir sequía en la selva desata incendios masivos de vida incalculable.</p>
+                </div>
+                <div class="bio-item">
+                    <div class="bio-icon">🦜</div>
+                    <h3>Aves y Patrones de Reproducción</h3>
+                    <p>Muchas especies inician celo, nidos y migración basándose netamente en los meses de lluvias, ya
+                        que el agua genera la explosión necesaria de frutos, semillas e insectos, garantizando comida de
+                        sobra para alimentar a todas sus crías en el bosque.</p>
+                </div>
+                <div class="bio-item">
+                    <div class="bio-icon">🪸</div>
+                    <h3>Arrecifes Coralinos Marinos</h3>
+                    <p>¡Aquí la lluvia puede ser enemiga! Si llueve con anomalías de huracán, los ríos se desbordan
+                        llevando aguas sucias y dulces al mar, afectando drásticamente el equilibrio de sales y
+                        enterrando a todos los finos hábitats de arrecife colombiano en el Caribe.</p>
+                </div>
+                <div class="bio-item">
+                    <div class="bio-icon">🌵</div>
+                    <h3>Bosques Secos Tropicales</h3>
+                    <p>Tanto en el norte (La Guajira) como en centro (Tatacoa), la vida aguanta casi sin lluvia por 9
+                        meses. Reptiles y murciélagos entran en pausa, pero dependen con la vida misma del milagro que
+                        representan los escasos 3 meses al año que reciben agua salvadora.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Reportes Ciudadanos -->
+    <div class="weather-modal hidden" id="reportModal">
+        <div class="weather-card">
+            <header>
+                <div>
+                    <h2>Reportes Ciudadanos</h2>
+                    <p>Comentarios y observaciones de la comunidad sobre cambios locales de clima y ambiente.</p>
+                </div>
+                <button class="btn-close-weather" onclick="closeReports()">Salir</button>
+            </header>
+
+            <div class="report-form-section">
+                <h3>Añade tu reporte público</h3>
+                <input type="text" id="reportLocation" placeholder="Ubicación (Ej: Mocoa, Putumayo)" />
+                <textarea id="reportComment" rows="3"
+                    placeholder="Describe el cambio que has notado (Ej: El río está muy bajo, sequía inusual...)"></textarea>
+                <button type="button" class="btn-submit" onclick="submitReport()">Publicar Reporte</button>
+            </div>
+
+            <div class="reports-feed" id="reportsFeed">
+                <!-- Comentarios se cargarán dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Gestión de Riesgos: Alertas Críticas en Tiempo Real -->
+    <div class="weather-modal hidden" id="riskModal">
+        <div class="weather-card">
+            <header>
+                <div>
+                    <h2>⚠️ Panel de Gestión de Riesgos en Tiempo Real</h2>
+                    <p>Monitoreo en vivo de incidentes críticos, cambios extremos de clima y protocolos de emergencia a
+                        nivel nacional.</p>
+                </div>
+                <button class="btn-close-weather" onclick="closeRisks()">Cerrar Panel</button>
+            </header>
+
+            <div class="risk-live-status">
+                <div class="live-indicator"></div>
+                <span>Conexión satelital ODS13 activa. Interceptando reportes de riesgo en tiempo real...</span>
+            </div>
+
+            <div class="reports-feed" id="riskFeed"
+                style="margin-top: 15px; border: 1px solid #ff5252; padding: 15px; background: rgba(255,0,0,0.03); border-radius: 8px; min-height: 250px;">
+                <!-- Alertas en tiempo real aparecerán aquí -->
+            </div>
+
+            <div class="weather-footer" style="margin-top: 20px;">
+                <div class="tip" style="color: #ffb74d;">Mantén la calma y sigue siempre las instrucciones de las
+                    autoridades locales (UNGRD, IDEAM) ante un desastre inminente.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="weather-modal hidden" id="weatherModal">
+        <div class="weather-card">
+            <header>
+                <div>
+                    <h2>Pronóstico Mensual</h2>
+                    <p>Un mes mixto de días despejados, nublados, lluviosos y tormentas.</p>
+                </div>
+                <button class="btn-close-weather" onclick="closeWeather()">Salir</button>
+            </header>
+
+            <div
+                style="width: 100%; height: 220px; border-radius: 12px; margin-bottom: 20px; background-image: url('https://images.unsplash.com/photo-1534088568595-a066f410cbda?auto=format&fit=crop&w=1200&q=80'); background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: 20px; box-sizing: border-box; box-shadow: inset 0 -80px 50px rgba(0,0,0,0.8);">
+                <div style="color: white; text-shadow: 2px 2px 4px rgba(0,0,0,0.9);">
+                    <h3 style="margin: 0 0 5px 0; font-size: 1.6rem; color: #4fc3f7;">Satélite Meteorológico</h3>
+                    <p style="margin: 0; font-size: 1rem; color: #ddd;">Monitoreo atmosférico y pronóstico interactivo
+                        del ODS 13</p>
+                </div>
+            </div>
+
+            <div class="weather-grid" id="weatherGrid"></div>
+            <div class="weather-map-section">
+                <div class="map-search-bar">
+                    <input type="text" id="mapSearchInput"
+                        placeholder="Busca tu ciudad, municipio o vereda en Colombia...">
+                    <select id="climateScenario"
+                        style="padding: 10px; border-radius: 8px; border: 1px solid #444; background: #2a2a2a; color: white;">
+                        <option value="actual">Realidad Actual</option>
+                        <option value="sequia">Sequía Extrema (Fallo de lluvias)</option>
+                        <option value="lluvia">Exceso de Lluvia (Inundación)</option>
+                    </select>
+                    <button type="button" onclick="searchLocation()">Buscar Clima</button>
+                </div>
+                <div class="weather-map" id="weatherMap"></div>
+
+                <!-- Panel ODS 13 para impacto climático dinámico -->
+                <div id="odsForecastPanel"
+                    style="display: none; background: rgba(30, 30, 30, 0.9); padding: 20px; border-radius: 12px; margin-top: 10px; border-left: 5px solid #2196f3; box-shadow: 0 4px 15px rgba(0,0,0,0.5);">
+                    <div
+                        style="font-size: 1.15rem; font-weight: bold; color: white; display: flex; align-items: center; gap: 8px;">
+                        <span id="odsIcon">🌍</span> <span id="odsTitle">Impacto Climático (ODS 13)</span>
+                        <span id="odsTemp" style="margin-left:auto; color: #ffeb3b; font-size: 1.5rem;">24°C</span>
+                    </div>
+                    <div id="odsReasoning" style="margin-top: 12px; font-size: 1rem; color: #ddd; line-height: 1.5;">
+                    </div>
+                </div>
+
+                <div class="map-info">
+                    <div>
+                        <div class="map-title">Mapa Geográfico de Colombia</div>
+                        <div id="weatherMapDetail" class="map-detail">Haz clic en un punto del mapa para ver alertas por
+                            departamento, ciudad, municipio o vereda.</div>
+                    </div>
+                </div>
+                <div class="map-legend">
+                    <span class="legend-item"><span class="legend-dot alert-clear"></span> Región con clima
+                        estable</span>
+                    <span class="legend-item"><span class="legend-dot alert-cloudy"></span> Nublado</span>
+                    <span class="legend-item"><span class="legend-dot alert-rainy"></span> Lluvia intensa</span>
+                    <span class="legend-item"><span class="legend-dot alert-storm"></span> Tormenta o alerta roja</span>
+                </div>
+            </div>
+            <div class="weather-footer">
+                <div class="tip">Haz clic sobre las imágenes de lluvia para ver detalles de cada jornada.</div>
+                <div id="weatherDetail" class="tip">Selecciona un día para ver más información.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Almacenamiento de usuarios simulados
+        let users = JSON.parse(localStorage.getItem('climate_users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('current_user')) || null;
+
+        // Verificar si hay usuario logueado al cargar
+        window.addEventListener('load', function () {
+            if (currentUser) {
+                switchToAppMode();
+            }
+        });
+
+        window.addEventListener('popstate', function (event) {
+            const weatherModal = document.getElementById('weatherModal');
+            if (weatherModal && !weatherModal.classList.contains('hidden')) {
+                weatherModal.classList.add('hidden');
+            }
+        });
+
+        // Mostrar formulario de Login
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('loginError').classList.remove('show');
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        // Mostrar formulario de Registro
+        function showRegister() {
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerError').classList.remove('show');
+            document.getElementById('registerName').value = '';
+            document.getElementById('registerEmail').value = '';
+            document.getElementById('registerPassword').value = '';
+            document.getElementById('registerPasswordConfirm').value = '';
+        }
+
+        // Manejar Login
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errorDiv = document.getElementById('loginError');
+
+            // Validaciones
+            if (!email || !password) {
+                showError(errorDiv, 'Por favor completa todos los campos');
+                return;
+            }
+
+            // Buscar usuario
+            const user = users.find(u => u.email === email && u.password === password);
+            if (!user) {
+                showError(errorDiv, 'Correo o contraseña incorrectos');
+                return;
+            }
+
+            // Login exitoso
+            currentUser = { name: user.name, email: user.email };
+            localStorage.setItem('current_user', JSON.stringify(currentUser));
+            switchToAppMode();
+        }
+
+        // Manejar Registro
+        function handleRegister() {
+            const name = document.getElementById('registerName').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const password = document.getElementById('registerPassword').value;
+            const passwordConfirm = document.getElementById('registerPasswordConfirm').value;
+            const errorDiv = document.getElementById('registerError');
+
+            // Validaciones
+            if (!name || !email || !password || !passwordConfirm) {
+                showError(errorDiv, 'Por favor completa todos los campos');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError(errorDiv, 'La contraseña debe tener al menos 6 caracteres');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                showError(errorDiv, 'Las contraseñas no coinciden');
+                return;
+            }
+
+            if (users.some(u => u.email === email)) {
+                showError(errorDiv, 'Este correo ya está registrado');
+                return;
+            }
+
+            // Registrar usuario
+            users.push({ name, email, password });
+            localStorage.setItem('climate_users', JSON.stringify(users));
+
+            // Mostrar mensaje de éxito y volver a login
+            alert('¡Registro exitoso! Por favor, inicia sesión con tus credenciales.');
+            showLogin();
+        }
+
+        // Mostrar error
+        function showError(element, message) {
+            element.textContent = message;
+            element.classList.add('show');
+        }
+
+        // Cambiar a modo aplicación
+        function switchToAppMode() {
+            document.body.classList.remove('auth-mode');
+            document.body.classList.add('app-mode');
+            document.getElementById('userStatus').textContent = `Conectado: ${currentUser.name}`;
+        }
+
+        // Cambiar a modo autenticación
+        function switchToAuthMode() {
+            document.body.classList.remove('app-mode');
+            document.body.classList.add('auth-mode');
+            showLogin();
+        }
+
+        // Cancelar Login
+        function cancelLogin() {
+            if (users.length === 0) {
+                alert('Debes registrarte o iniciar sesión para continuar');
+            }
+        }
+
+        // Cerrar sesión
+        function handleLogout() {
+            if (confirm('¿Estás seguro de que deseas cerrar sesión?')) {
+                currentUser = null;
+                localStorage.removeItem('current_user');
+                switchToAuthMode();
+            }
+        }
+
+        // Configuración
+        function showSettings() {
+            alert(`Configuración de Usuario\\nNombre: ${currentUser.name}\\nCorreo: ${currentUser.email}`);
+        }
+        // Pronóstico meteorológico interactivo
+        const weatherTypes = [
+            { type: 'Despejado', icon: '☀️', detail: 'Cielo despejado y temperatura suave.' },
+            { type: 'Nublado', icon: '☁️', detail: 'Cielo cubierto con nubes, sin lluvia fuerte.' },
+            { type: 'Lluvioso', icon: '🌧️', detail: 'Lluvias intermitentes. Toca el icono para ver la intensidad.' },
+            { type: 'Tormenta', icon: '⛈️', detail: 'Tormentas eléctricas con lluvia intensa y vientos.' }
+        ];
+
+        const alertLocations = [
+            { name: 'Atlántico', type: 'Departamento', coords: { top: '18%', left: '78%' }, status: 'Lluvia intensa', icon: '🌧️', alert: 'Alerta de crecida y lluvias fuertes en el departamento del Atlántico.' },
+            { name: 'Antioquia', type: 'Departamento', coords: { top: '28%', left: '43%' }, status: 'Tormenta', icon: '⛈️', alert: 'Tormenta eléctrica con riesgo de deslizamientos en Antioquia.' },
+            { name: 'Bogotá D.C.', type: 'Ciudad', coords: { top: '52%', left: '50%' }, status: 'Nublado', icon: '☁️', alert: 'Nubes y descenso de temperatura en Bogotá D.C.' },
+            { name: 'Pasto', type: 'Municipio', coords: { top: '76%', left: '25%' }, status: 'Despejado', icon: '☀️', alert: 'Clima estable en el municipio de Pasto, Nariño.' },
+            { name: 'Vereda El Tesoro', type: 'Vereda', coords: { top: '56%', left: '50%' }, status: 'Lluvioso', icon: '🌧️', alert: 'Lluvias fuertes en la vereda El Tesoro, cerca de Bogotá.' }
+        ];
+
+        const mapZones = [
+            { name: 'La Guajira', type: 'Departamento', x: [0.70, 0.90], y: [0.08, 0.20], forecast: 'Lluvias pasajeras en la región costera.' },
+            { name: 'Córdoba', type: 'Departamento', x: [0.60, 0.72], y: [0.20, 0.34], forecast: 'Calor húmedo y posibilidad de aguaceros.' },
+            { name: 'Antioquia', type: 'Departamento', x: [0.30, 0.50], y: [0.20, 0.42], forecast: 'Tormentas eléctricas y chubascos en zonas montañosas.' },
+            { name: 'Bogotá D.C.', type: 'Ciudad', x: [0.46, 0.54], y: [0.48, 0.56], forecast: 'Nublado con llovizna ocasional.' },
+            { name: 'Pasto', type: 'Municipio', x: [0.18, 0.28], y: [0.72, 0.82], forecast: 'Día soleado y temperatura agradable.' },
+            { name: 'Vereda El Tesoro', type: 'Vereda', x: [0.52, 0.58], y: [0.56, 0.62], forecast: 'Lluvias ligeras y bruma matinal.' }
+        ];
+
+        const today = new Date();
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+        const weatherData = Array.from({ length: 30 }, (_, index) => {
+            const date = new Date(today);
+            date.setDate(today.getDate() + index);
+            const dateStr = `${date.getDate()} de ${monthNames[date.getMonth()]}`;
+
+            const roll = Math.random();
+            let weather;
+            if (roll < 0.15) {
+                weather = weatherTypes[3];
+            } else if (roll < 0.45) {
+                weather = weatherTypes[2];
+            } else if (roll < 0.75) {
+                weather = weatherTypes[1];
+            } else {
+                weather = weatherTypes[0];
+            }
+            return {
+                day: index + 1,
+                dateStr,
+                ...weather,
+                rainIntensity: weather.type === 'Lluvioso' ? `${Math.floor(Math.random() * 30) + 5} mm` : weather.type === 'Tormenta' ? `${Math.floor(Math.random() * 40) + 15} mm` : null
+            };
+        });
+
+        function showWeather() {
+            const weatherModal = document.getElementById('weatherModal');
+            weatherModal.classList.remove('hidden');
+            if (!window.history.state || !window.history.state.weatherOpen) {
+                window.history.pushState({ weatherOpen: true }, '', '');
+            }
+            const grid = document.getElementById('weatherGrid');
+            grid.innerHTML = '';
+            weatherData.forEach(item => {
+                const dayCard = document.createElement('button');
+                dayCard.type = 'button';
+                dayCard.className = `weather-day ${item.type.toLowerCase()}`;
+                dayCard.innerHTML = `
+                    <h3>${item.dateStr}</h3>
+                    <div class="weather-icon">${item.icon}</div>
+                    <div class="weather-type">${item.type}</div>
+                    <div class="weather-detail">${item.rainIntensity || item.detail}</div>
+                `;
+                dayCard.onclick = () => showWeatherDetail(item);
+                grid.appendChild(dayCard);
+            });
+            renderWeatherMap();
+            showWeatherDetail({ detail: 'Selecciona una fecha en el calendario para ver la previsión detallada.', type: 'Pronóstico' });
+        }
+
+        function showWeatherDetail(item) {
+            const detailBox = document.getElementById('weatherDetail');
+            if (item.type === 'Lluvioso') {
+                detailBox.textContent = `Pronóstico para el ${item.dateStr}: ${item.type} con ${item.rainIntensity}. Recomendado llevar paraguas.`;
+            } else if (item.type === 'Tormenta') {
+                detailBox.textContent = `Pronóstico para el ${item.dateStr}: ${item.type} con ${item.rainIntensity}. Precaución por vientos y descargas eléctricas.`;
+            } else if (item.type === 'Nublado') {
+                detailBox.textContent = `Pronóstico para el ${item.dateStr}: ${item.type}. El día será fresco y con pocas probabilidades de lluvia.`;
+            } else if (item.type === 'Despejado') {
+                detailBox.textContent = `Pronóstico para el ${item.dateStr}: ${item.type}. Ideal para actividades al aire libre.`;
+            } else {
+                detailBox.textContent = item.detail;
+            }
+        }
+
+        let leafletMap = null;
+
+        async function searchLocation() {
+            const query = document.getElementById('mapSearchInput').value.trim();
+            if (!query) return;
+
+            const btn = document.querySelector('.map-search-bar button');
+            const originalText = btn.textContent;
+            btn.textContent = 'Buscando...';
+            btn.disabled = true;
+
+            try {
+                // Consulta gratuita a Nominatim (OpenStreetMap) restringida a Colombia
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&countrycodes=co&format=json&limit=1`);
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    const place = data[0];
+                    const lat = parseFloat(place.lat);
+                    const lon = parseFloat(place.lon);
+
+                    // Volar a la posición
+                    leafletMap.flyTo([lat, lon], 11, { animate: true, duration: 1.5 });
+
+                    // Leer el escenario seleccionado por el usuario
+                    const scenario = document.getElementById('climateScenario').value;
+                    let type, icon, explanation, temp, tempColor;
+
+                    if (scenario === 'sequia') {
+                        type = 'Despejado / Sequía Crítica';
+                        icon = '☀️';
+                        temp = Math.floor(Math.random() * 8 + 35) + '°C'; // 35 a 42
+                        tempColor = '#ff5252';
+                        explanation = '<b>¿Por qué NO debería llover aquí bajo este escenario?</b><br>La intensificación de los periodos de sequía (ej. Fenómeno de El Niño severo), sumada a la pérdida rápida de cobertura vegetal local, corta drásticamente el ciclo de humedad terrestre. Al perderse el bosque, no hay humedad transpirada. Sin vapor las nubes no logran condensarse, prologando la aridez en esta zona, secando cuencas hidrográficas y afectando la seguridad humana y natural crítica (ODS 13).';
+                    } else if (scenario === 'lluvia') {
+                        type = 'Tormenta Severa / Inundación';
+                        icon = '⛈️';
+                        temp = Math.floor(Math.random() * 5 + 18) + '°C'; // 18 a 22
+                        tempColor = '#4fc3f7';
+                        explanation = '<b>¿Por qué SÍ llovería de forma anómala o excesiva aquí?</b><br>El calentamiento global eleva la temperatura oceánica, evaporando una cantidad de agua colosal. Este enorme cuerpo de agua es empujado hacia los continentes alterando patrones naturales. En esta ubicación específica, toda el agua acumulada cae desproporcionadamente en lapsos muy cortos, los cuales saturan los drenajes locales naturales y provocan el colapso de ríos, derivando en avalanchas o inundaciones.';
+                    } else {
+                        // Realidad Actual
+                        const types = ['Despejado', 'Nublado', 'Lluvioso', 'Tormenta Localizada'];
+                        const icons = ['☀️', '☁️', '🌧️', '⛈️'];
+                        const rand = Math.floor(Math.random() * 4);
+                        type = types[rand];
+                        icon = icons[rand];
+                        temp = Math.floor(Math.random() * 15 + 18) + '°C'; // 18 a 32
+                        tempColor = '#ffeb3b';
+                        explanation = '<b>Pronóstico normal estimado.</b><br>Bajo este escenario, las dinámicas de circulación atmosférica mantienen rangos promedios. Mientras se salvaguarde el ecosistema natural de las presiones de deforestación, el ciclo hídrico en esta ubicación es capaz de soportar la biodiversidad en el corto y mediano plazo.';
+                    }
+
+                    setTimeout(() => {
+                        const marker = L.marker([lat, lon]).addTo(leafletMap);
+                        marker.bindPopup(`<b>${place.display_name.split(',')[0]}</b><br>Pronóstico: ${type} ${icon}<br><small style="color:#666">${place.display_name}</small>`).openPopup();
+
+                        // Actualizar el panel ODS 13
+                        const panel = document.getElementById('odsForecastPanel');
+                        panel.style.display = 'block';
+                        panel.style.borderLeftColor = tempColor;
+                        document.getElementById('odsIcon').textContent = icon;
+                        document.getElementById('odsTitle').textContent = `Análisis ODS 13: Ubicación Seleccionada`;
+                        document.getElementById('odsTemp').textContent = temp;
+                        document.getElementById('odsTemp').style.color = tempColor;
+                        document.getElementById('odsReasoning').innerHTML = explanation;
+                    }, 1500);
+                } else {
+                    alert('Ubicación no encontrada. Intenta añadir más detalle (Ej: "Bello, Antioquia").');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Error de conexión al buscar.');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function renderWeatherMap() {
+            setTimeout(() => {
+                if (!leafletMap) {
+                    // Definir límites geográficos de Colombia para no poder salir de ella
+                    const colombiaBounds = [
+                        [-4.5, -79.5], // Suroeste
+                        [13.5, -66.5]  // Noreste
+                    ];
+
+                    // Inicializar mapa restringido a Colombia
+                    leafletMap = L.map('weatherMap', {
+                        maxBounds: colombiaBounds,
+                        maxBoundsViscosity: 1.0,
+                        minZoom: 5,
+                        maxZoom: 12
+                    }).setView([4.5709, -74.2973], 5);
+
+                    // Añadir capa satelital de Esri World Imagery
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                    }).addTo(leafletMap);
+
+                    // Añadir capa de etiquetas y fronteras (nombres de departamentos, ciudades, municipios)
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Labels &copy; Esri'
+                    }).addTo(leafletMap);
+
+                    // Añadir capa de radar de precipitación (RainViewer)
+                    L.tileLayer('https://tilecache.rainviewer.com/v2/radar/now/256/{z}/{x}/{y}/2/1_1.png', {
+                        attribution: 'Map data © RainViewer',
+                        opacity: 0.6
+                    }).addTo(leafletMap);
+
+                    // Añadir marcadores de alerta
+                    alertLocations.forEach(location => {
+                        let coords = [4.5709, -74.2973];
+                        if (location.name === 'Atlántico') coords = [10.6559, -74.9602];
+                        if (location.name === 'Antioquia') coords = [6.5368, -75.3254];
+                        if (location.name === 'Bogotá D.C.') coords = [4.7110, -74.0721];
+                        if (location.name === 'Pasto') coords = [1.2136, -77.2811];
+                        if (location.name === 'Vereda El Tesoro') coords = [4.8, -74.1];
+
+                        const marker = L.marker(coords).addTo(leafletMap);
+                        const popupContent = `<b>${location.name} (${location.type})</b><br>${location.alert}<br><b>Estado actual:</b> ${location.status} ${location.icon}`;
+                        marker.bindPopup(popupContent);
+                    });
+
+                    // Pronóstico de zonas de cambio de clima esperado (ODS 13)
+                    const climateChanges = [
+                        { coords: [10.4, -73.3], radius: 60000, color: '#f44336', name: 'Región Caribe - Alerta de Sequía Extrema', desc: 'Aumento severo de temperatura esperado. Reducción prolongada de lluvias afecta cultivos.' },
+                        { coords: [6.5, -77.3], radius: 75000, color: '#2196f3', name: 'Chocó Biogeográfico - Riesgo de Inundación', desc: 'Precipitación anómala e incremento del nivel de los ríos previstos debido al fenómeno meteorológico.' },
+                        { coords: [3.4, -76.5], radius: 45000, color: '#ff9800', name: 'Valle del Cauca - Ola de Calor Extrema', desc: 'Cambio drástico de temperatura, alta radiación UV pronosticada.' },
+                        { coords: [-1.2, -71.5], radius: 90000, color: '#4caf50', name: 'Amazonía - Transformación Microclimática', desc: 'Alteración del ciclo de humedad debido a deforestación. Menor evaporación y lluvia proyectada.' }
+                    ];
+
+                    climateChanges.forEach(zone => {
+                        const circle = L.circle(zone.coords, {
+                            color: zone.color,
+                            fillColor: zone.color,
+                            fillOpacity: 0.35,
+                            weight: 2,
+                            radius: zone.radius
+                        }).addTo(leafletMap);
+                        const popupContent = `<b>Pronóstico de Cambio de Clima</b><br><span style="color:${zone.color}; font-weight:bold;">${zone.name}</span><br>${zone.desc}`;
+                        circle.bindPopup(popupContent);
+                    });
+                } else {
+                    leafletMap.invalidateSize();
+                }
+
+                const mapDetail = document.getElementById('weatherMapDetail');
+                mapDetail.textContent = 'Arrastra o desplázate por el mapa e identifica alertas en cualquier región de Colombia.';
+            }, 100);
+        }
+
+        function closeWeather() {
+            const weatherModal = document.getElementById('weatherModal');
+            if (!weatherModal.classList.contains('hidden')) {
+                weatherModal.classList.add('hidden');
+                if (window.history.state && window.history.state.weatherOpen) {
+                    window.history.back();
+                }
+            }
+        }
+
+        // Lógica de Reportes Ciudadanos
+        const mockReports = [
+            { author: 'María C.', location: 'Honda, Tolima', date: 'Hace 2 horas', text: 'El nivel del Río Magdalena ha bajado muchísimo esta semana. Nunca lo habíamos visto así en esta época.' },
+            { author: 'Carlos R.', location: 'Cali, Valle del Cauca', date: 'Hace 5 horas', text: 'El calor es insoportable hoy, los sembrados se están secando rápido. Necesitamos actuar frente a esta ola de calor.' },
+            { author: 'Pedro P.', location: 'Quibdó, Chocó', date: 'Ayer', text: 'Llovió sin parar por 48 horas. Hay alerta preventiva de deslizamiento cerca a la vía principal.' }
+        ];
+
+        function showReports() {
+            document.getElementById('reportModal').classList.remove('hidden');
+            renderReports();
+        }
+
+        function closeReports() {
+            document.getElementById('reportModal').classList.add('hidden');
+        }
+
+        function renderReports() {
+            const feed = document.getElementById('reportsFeed');
+            feed.innerHTML = '';
+            mockReports.forEach(r => {
+                const div = document.createElement('div');
+                div.className = 'report-item';
+                div.innerHTML = `
+                    <div class="meta"><span class="author">${r.author}</span> • ${r.location} • ⏳ ${r.date}</div>
+                    <div class="comment">${r.text}</div>
+                `;
+                feed.appendChild(div);
+            });
+        }
+
+        function submitReport() {
+            const loc = document.getElementById('reportLocation').value.trim();
+            const text = document.getElementById('reportComment').value.trim();
+            if (!loc || !text) {
+                alert('Por favor completa tu ubicación y el comentario antes de publicar.');
+                return;
+            }
+            const userName = currentUser ? currentUser.name : 'Usuario Anónimo';
+            mockReports.unshift({
+                author: userName,
+                location: loc,
+                date: 'Justo ahora',
+                text: text
+            });
+            document.getElementById('reportLocation').value = '';
+            document.getElementById('reportComment').value = '';
+            renderReports();
+            alert('¡Reporte ciudadano publicado con éxito!');
+        }
+
+        // Lógica de Gestión de Riesgos en T.R.
+        let riskInterval = null;
+
+        function showRisks() {
+            document.getElementById('riskModal').classList.remove('hidden');
+            const feed = document.getElementById('riskFeed');
+            feed.innerHTML = '';
+
+            const initialRisks = [
+                { title: '🔴 Alerta Roja: Riesgo de Deslizamiento', time: 'Hace 2 min', text: 'Vía al Llano, Meta: Saturación de humedad en la montaña supera el 95%. Posibilidad altísima de avalancha. Se sugiere cierre preventivo.' },
+                { title: '🟠 Alerta Naranja: Riesgo de Incendio Forestal', time: 'Hace 15 min', text: 'Temperaturas superiores a 38°C en la Sierra Nevada de Santa Marta. Focos de calor anómalos detectados por monitoreo térmico.' }
+            ];
+
+            initialRisks.forEach(r => addRiskCard(r));
+
+            const dynamicRisks = [
+                { title: '⚠️ Huracán Categoría 2: Alerta Máxima', text: 'Archipiélago de San Andrés: Se espera que la velocidad de los vientos aumente drásticamente (hasta 160km/h) en las próximas 3 horas. Iniciar protocolo de refugio en búnkeres o zonas seguras.' },
+                { title: '🌩️ Tormenta Eléctrica Severa y Aislada', text: 'Medellín, Antioquia: Creciente súbita registrada en la quebrada La Picacha tras tromba de agua. Evacuación inmediata de viviendas aledañas recomendada por el DAGRD.' },
+                { title: '🏜️ Sequía Crítica: Niveles de Embalses en Mínimos', text: 'Aviso Hidrológico: Embalse de Guatapé operando en 25% de capacidad útil. Posible racionamiento eléctrico masivo si no se presentan precipitaciones en 48 hrs.' },
+                { title: '🌊 Alerta: Erosión Costera Acelerada Inminente', text: 'Puerto Colombia, Atlántico: Marejada excepcionalmente fuerte, asociada al alza en el nivel del mar, está impactando la infraestructura costera con oleajes superiores a 3.5 metros de alto.' }
+            ];
+
+            let riskIndex = 0;
+            riskInterval = setInterval(() => {
+                if (riskIndex < dynamicRisks.length) {
+                    addRiskCard({
+                        title: dynamicRisks[riskIndex].title,
+                        time: 'Alerta Recibida ¡Ahora!',
+                        text: dynamicRisks[riskIndex].text
+                    });
+                    riskIndex++;
+                } else {
+                    clearInterval(riskInterval);
+                }
+            }, 6000); // Nueva alerta cada 6 segundos
+        }
+
+        function closeRisks() {
+            document.getElementById('riskModal').classList.add('hidden');
+            if (riskInterval) {
+                clearInterval(riskInterval);
+                riskInterval = null;
+            }
+        }
+
+        function addRiskCard(risk) {
+            const feed = document.getElementById('riskFeed');
+            const div = document.createElement('div');
+            div.className = 'risk-item';
+            div.innerHTML = `
+                <div class="risk-title">${risk.title}</div>
+                <div class="meta" style="color: #aaa; margin-bottom:5px; font-size: 0.85rem;">⏱️ ${risk.time}</div>
+                <div class="comment" style="color: #eee;">${risk.text}</div>
+            `;
+            feed.prepend(div);
+        }
+
+        // Lógica de Biodiversidad
+        function showBio() {
+            document.getElementById('bioModal').classList.remove('hidden');
+        }
+
+        function closeBio() {
+            document.getElementById('bioModal').classList.add('hidden');
+        }
+
+        // Lógica de Soporte Directo
+        function showSupport() {
+            document.getElementById('supportModal').classList.remove('hidden');
+        }
+
+        function closeSupport() {
+            document.getElementById('supportModal').classList.add('hidden');
+        }
+    </script>
+</body>
+
+</html>
